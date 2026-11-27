@@ -27,9 +27,10 @@ import {
   layersOutline
 } from 'ionicons/icons';
 import { useInventory } from '../context/InventoryContext';
+import { BinsSkeleton } from '../components/SkeletonLoaders';
 
 export const BinsTab: React.FC = () => {
-  const { bins, items, addBin, setSelectedBin } = useInventory();
+  const { bins, items, addBin, setSelectedBin, isLoading } = useInventory();
   const [isAddBinOpen, setIsAddBinOpen] = useState(false);
   const [binName, setBinName] = useState('');
   const [binLocation, setBinLocation] = useState('');
@@ -104,6 +105,9 @@ export const BinsTab: React.FC = () => {
           </IonRow>
 
           {/* Bins Cards Grid */}
+          {isLoading ? (
+            <BinsSkeleton />
+          ) : (
           <IonRow>
             {bins.map(bin => {
               const binItems = items.filter(i => i.locationBin === bin.name);
@@ -169,6 +173,7 @@ export const BinsTab: React.FC = () => {
               );
             })}
           </IonRow>
+          )}
         </IonGrid>
 
         {/* Add Bin Modal */}

@@ -20,10 +20,11 @@ import {
   calendarOutline
 } from 'ionicons/icons';
 import { useInventory } from '../context/InventoryContext';
+import { SalesSkeleton } from '../components/SkeletonLoaders';
 import { formatSignedCurrency, getProfitPillClass } from '../utils/numberUtils';
 
 export const SalesTab: React.FC = () => {
-  const { sales } = useInventory();
+  const { sales, isLoading } = useInventory();
 
   const totalGross = sales.reduce((acc, curr) => acc + curr.salePrice, 0);
   const totalCost = sales.reduce((acc, curr) => acc + curr.purchaseCost, 0);
@@ -45,6 +46,10 @@ export const SalesTab: React.FC = () => {
 
       <IonContent className="ion-padding">
         <IonGrid>
+          {isLoading ? (
+            <SalesSkeleton />
+          ) : (
+          <>
           {/* Summary Metrics */}
           <IonRow className="ion-margin-bottom">
             <IonCol size="12" sizeSm="6" sizeLg="3">
@@ -181,6 +186,8 @@ export const SalesTab: React.FC = () => {
               </div>
             </IonCol>
           </IonRow>
+          </>
+          )}
         </IonGrid>
       </IonContent>
     </IonPage>

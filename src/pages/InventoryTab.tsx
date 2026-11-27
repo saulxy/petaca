@@ -36,10 +36,11 @@ import { useInventory } from '../context/InventoryContext';
 import { InventoryItem, ListingStatus, ITEM_CATEGORIES } from '../types/inventory';
 import { ItemModal } from '../components/ItemModal';
 import { ItemDetailModal } from '../components/ItemDetailModal';
+import { InventorySkeleton } from '../components/SkeletonLoaders';
 import { formatSignedCurrency } from '../utils/numberUtils';
 
 export const InventoryTab: React.FC = () => {
-  const { items, bins, searchQuery, setSearchQuery, syncLocalDataToCloud } = useInventory();
+  const { items, bins, searchQuery, setSearchQuery, syncLocalDataToCloud, isLoading } = useInventory();
 
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -208,8 +209,10 @@ export const InventoryTab: React.FC = () => {
           </IonRow>
         </IonGrid>
 
-        {/* Empty State */}
-        {filteredItems.length === 0 ? (
+        {/* Skeleton Loading State vs Empty State vs Inventory View */}
+        {isLoading ? (
+          <InventorySkeleton viewMode={viewMode} />
+        ) : filteredItems.length === 0 ? (
           <div style={{
             textAlign: 'center',
             padding: '60px 20px',

@@ -31,13 +31,14 @@ import {
 import { useInventory } from '../context/InventoryContext';
 import { ItemModal } from '../components/ItemModal';
 import { ItemDetailModal } from '../components/ItemDetailModal';
+import { DashboardSkeleton } from '../components/SkeletonLoaders';
 import { InventoryItem } from '../types/inventory';
 
 import { STORE_CONFIG } from '../constants';
 import { formatSignedCurrency } from '../utils/numberUtils';
 
 export const DashboardTab: React.FC = () => {
-  const { stats, items, sales, isDarkMode, toggleDarkMode } = useInventory();
+  const { stats, items, sales, isDarkMode, toggleDarkMode, isLoading } = useInventory();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
@@ -91,161 +92,167 @@ export const DashboardTab: React.FC = () => {
             </IonCol>
           </IonRow>
 
-          {/* Metric Cards Grid */}
-          <IonRow>
-            {/* Metric 1: Total Active Value */}
-            <IonCol size="12" sizeSm="6" sizeLg="4">
-              <div className="metric-card">
-                <div className="metric-label">Active Listings Value</div>
-                <div className="metric-value">${stats.totalActiveListValue.toFixed(2)}</div>
-                <div className="metric-sub" style={{ color: '#10b981' }}>
-                  <IonIcon icon={trendingUpOutline} /> {stats.activeListingsCount} Active Items
-                </div>
-              </div>
-            </IonCol>
-
-            {/* Metric 2: Capital Invested */}
-            <IonCol size="12" sizeSm="6" sizeLg="4">
-              <div className="metric-card">
-                <div className="metric-label">Total Capital Invested</div>
-                <div className="metric-value">${stats.totalInvestedCost.toFixed(2)}</div>
-                <div className="metric-sub" style={{ color: 'var(--app-subtext)' }}>
-                  Across {stats.totalItems} total items
-                </div>
-              </div>
-            </IonCol>
-
-            {/* Metric 3: Potential Profit - Stinll in the inventory */}
-            <IonCol size="12" sizeSm="6" sizeLg="4">
-              <div className="metric-card">
-                <div className="metric-label">Potential Profit</div>
-                <div className="metric-value" style={{ color: '#ccd226ff' }}>
-                  ~{formatSignedCurrency(stats.potentialProfit)}
-                </div>
-                <div className="metric-sub" style={{ color: '#ccd226ff' }}>
-                  {stats.averageMarginPct} unlisted items
-                </div>
-              </div>
-            </IonCol>
-          </IonRow>
-
-          {/* Spotlight Active Items & Sales Activity */}
-          <IonRow className="ion-margin-top">
-            {/* Recent Sales Activity Feed */}
-            <IonCol size="12" sizeLg="4">
-              <div style={{ background: 'var(--app-card-bg)', border: '1px solid var(--app-card-border)', borderRadius: '16px', padding: '20px', height: '100%' }}>
-                <h3 style={{ margin: '0 0 16px 0', fontWeight: 700, fontSize: '1.1rem', fontFamily: 'var(--ion-heading-font-family)' }}>
-                  Recent Sales Log
-                </h3>
-
-                {sales.length === 0 ? (
-                  <p style={{ color: 'var(--app-subtext)', fontSize: '0.85rem' }}>No sales logged yet.</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {sales.slice(0, 4).map(sale => (
-                      <div
-                        key={sale.id}
-                        style={{
-                          padding: '12px',
-                          borderRadius: '10px',
-                          background: 'rgba(255, 255, 255, 0.03)',
-                          border: '1px solid var(--app-card-border)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px'
-                        }}
-                      >
-                        <div style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '8px',
-                          background: 'rgba(16, 185, 129, 0.15)',
-                          color: '#10b981',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '1.1rem',
-                          flexShrink: 0
-                        }}>
-                          <IonIcon icon={bagCheckOutline} />
-                        </div>
-
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {sale.itemTitle}
-                          </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>
-                            Buyer: @{sale.buyerUsername} • {sale.saleDate}
-                          </div>
-                        </div>
-
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#10b981' }}>
-                            {formatSignedCurrency(sale.netProfit)}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: 'var(--app-subtext)' }}>
-                            Sale: ${sale.salePrice.toFixed(2)}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+          {isLoading ? (
+            <DashboardSkeleton />
+          ) : (
+            <>
+              {/* Metric Cards Grid */}
+              <IonRow>
+                {/* Metric 1: Total Active Value */}
+                <IonCol size="12" sizeSm="6" sizeLg="4">
+                  <div className="metric-card">
+                    <div className="metric-label">Active Listings Value</div>
+                    <div className="metric-value">${stats.totalActiveListValue.toFixed(2)}</div>
+                    <div className="metric-sub" style={{ color: '#10b981' }}>
+                      <IonIcon icon={trendingUpOutline} /> {stats.activeListingsCount} Active Items
+                    </div>
                   </div>
-                )}
-              </div>
-            </IonCol>
-            {/* Active Items Spotlight */}
-            <IonCol size="12" sizeLg="8">
-              <div style={{ background: 'var(--app-card-bg)', border: '1px solid var(--app-card-border)', borderRadius: '16px', padding: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <h3 style={{ margin: 0, fontWeight: 700, fontSize: '1.1rem', fontFamily: 'var(--ion-heading-font-family)' }}>
-                    Active Inventory Spotlight
-                  </h3>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--app-subtext)' }}>
-                    {activeItems.length} item(s) ready to sell
-                  </span>
-                </div>
+                </IonCol>
 
-                <IonGrid style={{ padding: 0 }}>
-                  <IonRow>
-                    {activeItems.slice(0, 4).map(item => {
-                      const estimatedFee = (item.listPrice * 0.1325) + 0.30;
-                      const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
+                {/* Metric 2: Capital Invested */}
+                <IonCol size="12" sizeSm="6" sizeLg="4">
+                  <div className="metric-card">
+                    <div className="metric-label">Total Capital Invested</div>
+                    <div className="metric-value">${stats.totalInvestedCost.toFixed(2)}</div>
+                    <div className="metric-sub" style={{ color: 'var(--app-subtext)' }}>
+                      Across {stats.totalItems} total items
+                    </div>
+                  </div>
+                </IonCol>
 
-                      return (
-                        <IonCol size="12" sizeSm="6" key={item.id}>
+                {/* Metric 3: Potential Profit - Stinll in the inventory */}
+                <IonCol size="12" sizeSm="6" sizeLg="4">
+                  <div className="metric-card">
+                    <div className="metric-label">Potential Profit</div>
+                    <div className="metric-value" style={{ color: '#ccd226ff' }}>
+                      ~{formatSignedCurrency(stats.potentialProfit)}
+                    </div>
+                    <div className="metric-sub" style={{ color: '#ccd226ff' }}>
+                      {stats.averageMarginPct} unlisted items
+                    </div>
+                  </div>
+                </IonCol>
+              </IonRow>
+
+              {/* Spotlight Active Items & Sales Activity */}
+              <IonRow className="ion-margin-top">
+                {/* Recent Sales Activity Feed */}
+                <IonCol size="12" sizeLg="4">
+                  <div style={{ background: 'var(--app-card-bg)', border: '1px solid var(--app-card-border)', borderRadius: '16px', padding: '20px', height: '100%' }}>
+                    <h3 style={{ margin: '0 0 16px 0', fontWeight: 700, fontSize: '1.1rem', fontFamily: 'var(--ion-heading-font-family)' }}>
+                      Recent Sales Log
+                    </h3>
+
+                    {sales.length === 0 ? (
+                      <p style={{ color: 'var(--app-subtext)', fontSize: '0.85rem' }}>No sales logged yet.</p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {sales.slice(0, 4).map(sale => (
                           <div
-                            className="inventory-card"
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => setSelectedItem(item)}
+                            key={sale.id}
+                            style={{
+                              padding: '12px',
+                              borderRadius: '10px',
+                              background: 'rgba(255, 255, 255, 0.03)',
+                              border: '1px solid var(--app-card-border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '12px'
+                            }}
                           >
-                            <img src={item.imageUrl} alt={item.title} className="inventory-thumb" />
-                            <div className="inventory-body">
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                  <span className="item-sku">{item.sku}</span>
-                                  <span className="bin-tag">
-                                    <IonIcon icon={locationOutline} /> {item.locationBin}
-                                  </span>
-                                </div>
-                                <div style={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.3, height: '2.6em', overflow: 'hidden' }}>
-                                  {item.title}
-                                </div>
-                              </div>
+                            <div style={{
+                              width: '36px',
+                              height: '36px',
+                              borderRadius: '8px',
+                              background: 'rgba(16, 185, 129, 0.15)',
+                              color: '#10b981',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '1.1rem',
+                              flexShrink: 0
+                            }}>
+                              <IonIcon icon={bagCheckOutline} />
+                            </div>
 
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-                                <div className="price-tag">${item.listPrice.toFixed(2)}</div>
-                                <div className="profit-pill">{formatSignedCurrency(estimatedNet)}</div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontWeight: 700, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {sale.itemTitle}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>
+                                Buyer: @{sale.buyerUsername} • {sale.saleDate}
+                              </div>
+                            </div>
+
+                            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                              <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#10b981' }}>
+                                {formatSignedCurrency(sale.netProfit)}
+                              </div>
+                              <div style={{ fontSize: '0.7rem', color: 'var(--app-subtext)' }}>
+                                Sale: ${sale.salePrice.toFixed(2)}
                               </div>
                             </div>
                           </div>
-                        </IonCol>
-                      );
-                    })}
-                  </IonRow>
-                </IonGrid>
-              </div>
-            </IonCol>
-          </IonRow>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </IonCol>
+                {/* Active Items Spotlight */}
+                <IonCol size="12" sizeLg="8">
+                  <div style={{ background: 'var(--app-card-bg)', border: '1px solid var(--app-card-border)', borderRadius: '16px', padding: '20px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                      <h3 style={{ margin: 0, fontWeight: 700, fontSize: '1.1rem', fontFamily: 'var(--ion-heading-font-family)' }}>
+                        Active Inventory Spotlight
+                      </h3>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--app-subtext)' }}>
+                        {activeItems.length} item(s) ready to sell
+                      </span>
+                    </div>
+
+                    <IonGrid style={{ padding: 0 }}>
+                      <IonRow>
+                        {activeItems.slice(0, 4).map(item => {
+                          const estimatedFee = (item.listPrice * 0.1325) + 0.30;
+                          const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
+
+                          return (
+                            <IonCol size="12" sizeSm="6" key={item.id}>
+                              <div
+                                className="inventory-card"
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => setSelectedItem(item)}
+                              >
+                                <img src={item.imageUrl} alt={item.title} className="inventory-thumb" />
+                                <div className="inventory-body">
+                                  <div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                      <span className="item-sku">{item.sku}</span>
+                                      <span className="bin-tag">
+                                        <IonIcon icon={locationOutline} /> {item.locationBin}
+                                      </span>
+                                    </div>
+                                    <div style={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.3, height: '2.6em', overflow: 'hidden' }}>
+                                      {item.title}
+                                    </div>
+                                  </div>
+
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
+                                    <div className="price-tag">${item.listPrice.toFixed(2)}</div>
+                                    <div className="profit-pill">{formatSignedCurrency(estimatedNet)}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </IonCol>
+                          );
+                        })}
+                      </IonRow>
+                    </IonGrid>
+                  </div>
+                </IonCol>
+              </IonRow>
+            </>
+          )}
         </IonGrid>
 
         {/* Modals */}
