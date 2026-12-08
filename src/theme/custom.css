@@ -181,6 +181,7 @@ ion-toolbar {
 }
 
 .profit-pill,
+.estimated-profit-pill,
 .lost-pill {
   font-size: 0.8rem;
   font-weight: 700;
@@ -191,6 +192,18 @@ ion-toolbar {
 .profit-pill {
   color: #10b981;
   background: rgba(16, 185, 129, 0.12);
+}
+
+.estimated-profit-pill {
+  color: #fde047;
+  background: rgba(212, 175, 55, 0.25);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+body.light-theme .estimated-profit-pill {
+  color: #fef08a;
+  background: #b8860b;
+  border: 1px solid #9a7009;
 }
 
 .lost-pill {

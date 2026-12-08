@@ -35,10 +35,18 @@ export const formatSignedCurrency = (value: number): string => {
 
 /**
  * Returns the pill CSS class name for a profit amount:
- * 'lost-pill' for negative values (< 0), or 'profit-pill' for zero and positive values (>= 0).
+ * - 'lost-pill' for negative values (< 0)
+ * - 'estimated-profit-pill' when `isEstimated` is true and value >= 0
+ * - 'profit-pill' for realized zero and positive values (>= 0)
  */
-export const getProfitPillClass = (value: number): 'profit-pill' | 'lost-pill' => {
+export const getProfitPillClass = (
+  value: number,
+  isEstimated: boolean = false
+): 'profit-pill' | 'estimated-profit-pill' | 'lost-pill' => {
   const { sign } = getNormalizedCurrencyAmount(value);
-  return sign === '-' ? 'lost-pill' : 'profit-pill';
+  if (sign === '-') {
+    return 'lost-pill';
+  }
+  return isEstimated ? 'estimated-profit-pill' : 'profit-pill';
 };
 

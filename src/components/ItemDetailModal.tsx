@@ -31,7 +31,7 @@ import {
 } from 'ionicons/icons';
 import { InventoryItem } from '../types/inventory';
 import { useInventory } from '../context/InventoryContext';
-import { formatSignedCurrency } from '../utils/numberUtils';
+import { formatSignedCurrency, getProfitPillClass } from '../utils/numberUtils';
 
 interface ItemDetailModalProps {
   item: InventoryItem | null;
@@ -41,7 +41,7 @@ interface ItemDetailModalProps {
 }
 
 export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({ item, isOpen, onClose, onEdit }) => {
-  const { deleteItem, markAsSold } = useInventory();
+  const { sales, deleteItem, markAsSold } = useInventory();
   const [showSoldPrompt, setShowSoldPrompt] = useState(false);
   const [soldPriceInput, setSoldPriceInput] = useState<string>('');
   const [buyerInput, setBuyerInput] = useState<string>('');
@@ -53,9 +53,20 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({ item, isOpen, 
   const imagesList = item.images && item.images.length > 0 ? item.images : [item.imageUrl];
   const activeImgUrl = imagesList[activeImgIndex] || item.imageUrl;
 
-  const estimatedFee = (item.listPrice * 0.1325) + 0.30;
-  const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
-  const marginPct = item.listPrice > 0 ? ((estimatedNet / item.listPrice) * 100).toFixed(1) : '0';
+  const isSoldStatus = item.status === 'Sold' || item.status === 'Shipped';
+  const matchedSale = isSoldStatus
+    ? (sales.find(s => s.itemId === item.id) || sales.find(s => s.sku && s.sku === item.sku))
+    : undefined;
+  const profitLabel = isSoldStatus ? 'Net Profit' : 'Estimated Profit';
+
+  const displayPrice = matchedSale ? matchedSale.salePrice : item.listPrice;
+  const displayFee = matchedSale
+    ? (matchedSale.salePrice * (matchedSale.ebayFeePct / 100)) + matchedSale.ebayFeeFixed
+    : (item.listPrice * 0.1325) + 0.30;
+  const displayNet = matchedSale
+    ? matchedSale.netProfit
+    : item.listPrice - item.purchaseCost - displayFee;
+  const marginPct = displayPrice > 0 ? ((displayNet / displayPrice) * 100).toFixed(1) : '0';
 
   const handleDelete = () => {
     deleteItem(item.id);
@@ -150,17 +161,21 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({ item, isOpen, 
                 <div style={{ marginTop: '16px', background: 'var(--app-card-bg)', padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--app-card-border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)', textTransform: 'uppercase' }}>Target Price</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)', textTransform: 'uppercase' }}>
+                        {matchedSale ? 'Sold Price' : 'Target Price'}
+                      </div>
                       <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--ion-text-color)' }}>
-                        ${item.listPrice.toFixed(2)}
+                        ${displayPrice.toFixed(2)}
                       </div>
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)', textTransform: 'uppercase' }}>Cost / Profit</div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#10b981' }}>
-                        {formatSignedCurrency(estimatedNet)} ({marginPct}%)
+                      <div style={{ fontSize: '0.75rem', color: 'var(--app-subtext)', textTransform: 'uppercase', marginBottom: '4px' }}>
+                        {profitLabel}
                       </div>
+                      <span className={getProfitPillClass(displayNet, !isSoldStatus)} style={{ fontSize: '0.95rem', display: 'inline-block' }}>
+                        {formatSignedCurrency(displayNet)} ({marginPct}%)
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -182,13 +197,28 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({ item, isOpen, 
                     </div>
 
                     <div>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>Est. eBay Fee (13.25%+$0.30)</span>
-                      <div style={{ fontWeight: 700, fontSize: '1rem', color: '#ef4444' }}>-${estimatedFee.toFixed(2)}</div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>
+                        {matchedSale ? 'eBay Fee' : 'Est. eBay Fee (13.25%+$0.30)'}
+                      </span>
+                      <div style={{ fontWeight: 700, fontSize: '1rem', color: '#ef4444' }}>-${displayFee.toFixed(2)}</div>
                     </div>
 
+                    {matchedSale && (
+                      <div>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>Shipping Label</span>
+                        <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f59e0b' }}>
+                          -${matchedSale.shippingLabelCost.toFixed(2)}
+                        </div>
+                      </div>
+                    )}
+
                     <div>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--app-subtext)' }}>Est. Net Profit</span>
-                      <div style={{ fontWeight: 700, fontSize: '1rem', color: '#10b981' }}>{formatSignedCurrency(estimatedNet)}</div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--app-subtext)', display: 'block', marginBottom: '4px' }}>
+                        {profitLabel}
+                      </span>
+                      <span className={getProfitPillClass(displayNet, !isSoldStatus)} style={{ fontSize: '0.9rem', display: 'inline-block' }}>
+                        {formatSignedCurrency(displayNet)}
+                      </span>
                     </div>
 
                     <div>

@@ -35,7 +35,7 @@ import { DashboardSkeleton } from '../components/SkeletonLoaders';
 import { InventoryItem } from '../types/inventory';
 
 import { STORE_CONFIG } from '../constants';
-import { formatSignedCurrency } from '../utils/numberUtils';
+import { formatSignedCurrency, getProfitPillClass } from '../utils/numberUtils';
 
 export const DashboardTab: React.FC = () => {
   const { stats, items, sales, isDarkMode, toggleDarkMode, isLoading } = useInventory();
@@ -237,9 +237,16 @@ export const DashboardTab: React.FC = () => {
                                     </div>
                                   </div>
 
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '12px' }}>
                                     <div className="price-tag">${item.listPrice.toFixed(2)}</div>
-                                    <div className="profit-pill">{formatSignedCurrency(estimatedNet)}</div>
+                                    <div style={{ textAlign: 'right' }}>
+                                      <div style={{ fontSize: '0.68rem', color: 'var(--app-subtext)', marginBottom: '3px', fontWeight: 600 }}>
+                                        Estimated Profit
+                                      </div>
+                                      <div className={getProfitPillClass(estimatedNet, true)} style={{ display: 'inline-block' }}>
+                                        {formatSignedCurrency(estimatedNet)}
+                                      </div>
+                                    </div>
                                   </div>
                                 </div>
                               </div>

@@ -37,10 +37,10 @@ import { InventoryItem, ListingStatus, ITEM_CATEGORIES } from '../types/inventor
 import { ItemModal } from '../components/ItemModal';
 import { ItemDetailModal } from '../components/ItemDetailModal';
 import { InventorySkeleton } from '../components/SkeletonLoaders';
-import { formatSignedCurrency } from '../utils/numberUtils';
+import { formatSignedCurrency, getProfitPillClass } from '../utils/numberUtils';
 
 export const InventoryTab: React.FC = () => {
-  const { items, bins, searchQuery, setSearchQuery, syncLocalDataToCloud, isLoading } = useInventory();
+  const { items, sales, bins, searchQuery, setSearchQuery, syncLocalDataToCloud, isLoading } = useInventory();
 
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -68,6 +68,42 @@ export const InventoryTab: React.FC = () => {
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  // Lookup map of realized sale records by itemId (and fallback by SKU)
+  const saleByItemId = useMemo(() => {
+    const map = new Map<string, typeof sales[number]>();
+    for (const sale of sales) {
+      if (sale.itemId && !map.has(sale.itemId)) {
+        map.set(sale.itemId, sale);
+      }
+    }
+    return map;
+  }, [sales]);
+
+  const getItemProfitInfo = (item: InventoryItem) => {
+    const estimatedFee = (item.listPrice * 0.1325) + 0.30;
+    const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
+    const isSoldStatus = item.status === 'Sold' || item.status === 'Shipped';
+
+    if (isSoldStatus) {
+      const matchedSale =
+        saleByItemId.get(item.id) ||
+        sales.find(s => s.sku && s.sku === item.sku);
+      return {
+        netProfit: matchedSale ? matchedSale.netProfit : estimatedNet,
+        displayPrice: matchedSale ? matchedSale.salePrice : item.listPrice,
+        profitLabel: 'Net Profit',
+        isEstimated: false
+      };
+    }
+
+    return {
+      netProfit: estimatedNet,
+      displayPrice: item.listPrice,
+      profitLabel: 'Estimated Profit',
+      isEstimated: true
+    };
   };
 
   // Filtered Inventory items
@@ -233,8 +269,7 @@ export const InventoryTab: React.FC = () => {
             <IonGrid style={{ padding: 0 }}>
               <IonRow>
                 {filteredItems.map(item => {
-                  const estimatedFee = (item.listPrice * 0.1325) + 0.30;
-                  const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
+                  const { netProfit, displayPrice, profitLabel, isEstimated } = getItemProfitInfo(item);
 
                   return (
                     <IonCol size="12" sizeSm="6" sizeMd="4" sizeLg="3" key={item.id}>
@@ -261,9 +296,16 @@ export const InventoryTab: React.FC = () => {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '16px' }}>
                             <div>
                               <div style={{ fontSize: '0.7rem', color: 'var(--app-subtext)' }}>Cost: ${item.purchaseCost.toFixed(2)}</div>
-                              <div className="price-tag">${item.listPrice.toFixed(2)}</div>
+                              <div className="price-tag">${displayPrice.toFixed(2)}</div>
                             </div>
-                            <div className="profit-pill">{formatSignedCurrency(estimatedNet)}</div>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: '0.68rem', color: 'var(--app-subtext)', marginBottom: '3px', fontWeight: 600 }}>
+                                {profitLabel}
+                              </div>
+                              <div className={getProfitPillClass(netProfit, isEstimated)} style={{ display: 'inline-block' }}>
+                                {formatSignedCurrency(netProfit)}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -276,8 +318,7 @@ export const InventoryTab: React.FC = () => {
             /* Compact List View */
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {filteredItems.map(item => {
-                const estimatedFee = (item.listPrice * 0.1325) + 0.30;
-                const estimatedNet = item.listPrice - item.purchaseCost - estimatedFee;
+                const { netProfit, displayPrice, profitLabel, isEstimated } = getItemProfitInfo(item);
 
                 return (
                   <div
@@ -313,11 +354,16 @@ export const InventoryTab: React.FC = () => {
                     </div>
 
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--ion-text-color)' }}>
-                        ${item.listPrice.toFixed(2)}
+                      <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--ion-text-color)', marginBottom: '3px' }}>
+                        ${displayPrice.toFixed(2)}
                       </div>
-                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#10b981' }}>
-                        {formatSignedCurrency(estimatedNet)} profit
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--app-subtext)', fontWeight: 600 }}>
+                          {profitLabel}
+                        </span>
+                        <span className={getProfitPillClass(netProfit, isEstimated)}>
+                          {formatSignedCurrency(netProfit)}
+                        </span>
                       </div>
                     </div>
                   </div>
